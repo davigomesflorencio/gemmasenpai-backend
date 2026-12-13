@@ -11,7 +11,7 @@ from . import anime_service as svc
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with httpx.AsyncClient(timeout=15) as app.state.client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(15, connect=5)) as app.state.client:
         yield
 
 
@@ -26,6 +26,7 @@ async def streaming(anime_id: int, request: Request, region: str = "BR"):
 @app.get("/chat")
 async def chat(prompt: str, request: Request):
     async def sse():
+        yield ": conectado\n\n"  # comentário SSE: libera os headers já, o cliente ignora
         try:
             async for msg in agent.run(prompt, request.app.state.client):
                 yield f"data: {json.dumps(msg, ensure_ascii=False)}\n\n"
