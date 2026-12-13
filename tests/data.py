@@ -1,5 +1,5 @@
 ITEM = {"id": 1, "title": {"romaji": "Cowboy Bebop", "english": None}, "description": "Space <br>cowboys",
-        "averageScore": 87, "episodes": 26, "coverImage": {"extraLarge": "u"},
+        "averageScore": 87, "episodes": 26, "startDate": {"year": 1998, "month": 4, "day": 3}, "coverImage": {"extraLarge": "u"},
         "trailer": {"id": "abc", "site": "youtube"}}
 
 

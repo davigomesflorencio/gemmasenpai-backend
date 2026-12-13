@@ -93,3 +93,25 @@ def test_streaming_endpoint_forwards_region(monkeypatch):
     with TestClient(app) as c:
         assert c.get("/animes/7/streaming", params={"region": "US"}).json() == {"streaming": []}
     assert seen == {"id": 7, "region": "US"}
+
+
+def _texts(anime):
+    msgs = agent.build_ui([anime])
+    comps = msgs[1].model_dump(by_alias=True, exclude_none=True)["updateComponents"]["components"]
+    return [c["text"] for c in comps if c["component"] == "Text"]
+
+
+def test_card_shows_release_date_and_synopsis():
+    t = _texts({"id": 1, "title": "T", "score": 8, "image": "u", "release_date": "03/04/1998", "synopsis": "Space cowboys."})
+    assert "Lançamento: 03/04/1998" in t and "Space cowboys." in t
+
+
+def test_card_truncates_long_synopsis_on_word_boundary():
+    t = _texts({"id": 1, "title": "T", "score": 8, "image": "u", "release_date": None, "synopsis": "palavra " * 100})
+    resumo = t[3]
+    assert resumo.endswith("palavra…") and len(resumo) <= 201
+
+
+def test_card_without_date_or_synopsis():
+    t = _texts({"id": 1, "title": "T", "score": 8, "image": "u", "release_date": None, "synopsis": None})
+    assert "Lançamento: sem data" in t and "Sem sinopse." in t

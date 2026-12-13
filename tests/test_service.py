@@ -58,7 +58,7 @@ async def test_buscar_sends_variables_and_slims_result(client):
     a = out[0]
     assert a["title"] == "Cowboy Bebop" and a["image"] == "u" and a["episodes"] == 26
     assert a["score"] == 8.7 and a["trailer"] == "https://www.youtube.com/watch?v=abc"
-    assert "<" not in a["synopsis"]
+    assert "<" not in a["synopsis"] and a["release_date"] == "03/04/1998"
 
 
 @pytest.mark.asyncio
@@ -68,7 +68,7 @@ async def test_missing_fields_become_none(client):
     respx.post(svc.ANILIST).mock(return_value=httpx.Response(200, json=page(bare)))
     a = (await svc.buscar_animes(client, "x"))[0]
     assert a["title"] == "E" and a["score"] is None and a["image"] is None
-    assert a["synopsis"] is None and a["trailer"] is None
+    assert a["synopsis"] is None and a["trailer"] is None and a["release_date"] is None
 
 
 @pytest.mark.asyncio
@@ -146,3 +146,14 @@ async def test_tmdb_no_match_or_no_region_gives_empty_list(client, monkeypatch):
     svc._cache.clear()
     mock_tmdb({"results": [{"id": 9}]}, {"results": {"US": {}}})
     assert (await svc.detalhes_streaming(client, 1))["streaming"] == []
+
+
+@pytest.mark.parametrize("d,expected", [
+    ({"year": 2026, "month": 1, "day": 9}, "09/01/2026"),
+    ({"year": 2026, "month": 10, "day": None}, "10/2026"),
+    ({"year": 2026, "month": None, "day": None}, "2026"),
+    ({"year": None, "month": None, "day": None}, None),
+    (None, None),
+])
+def test_date_br(d, expected):
+    assert svc._date_br(d) == expected

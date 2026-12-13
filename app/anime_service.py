@@ -16,7 +16,7 @@ _lock = asyncio.Lock()
 _MIN_INTERVAL = 2.0
 _last = 0.0
 
-_MEDIA = """id title { romaji english } description(asHtml: false) averageScore episodes
+_MEDIA = """id title { romaji english } description(asHtml: false) averageScore episodes startDate { year month day }
   coverImage { extraLarge } trailer { id site }"""
 _SEARCH = f"""query ($q: String, $limit: Int) {{
   Page(perPage: $limit) {{ media(search: $q, type: ANIME, isAdult: false) {{ {_MEDIA} }} }} }}"""
@@ -55,6 +55,14 @@ def _title(m: dict) -> str:
     return m["title"].get("english") or m["title"]["romaji"]
 
 
+def _date_br(d: dict | None) -> str | None:
+    """AniList start date -> dd/mm/aaaa; partial dates degrade to mm/aaaa or aaaa."""
+    d = d or {}
+    if not d.get("year"):
+        return None
+    return "/".join(f"{v:02d}" if i < 2 else str(v) for i, v in enumerate((d.get("day"), d.get("month"), d["year"])) if v)
+
+
 def _slim(m: dict) -> dict:
     t = m.get("trailer") or {}
     return {
@@ -63,6 +71,7 @@ def _slim(m: dict) -> dict:
         "synopsis": re.sub(r"<[^>]+>", " ", m["description"]).strip() if m.get("description") else None,
         "score": m["averageScore"] / 10 if m.get("averageScore") else None,  # AniList is 0-100
         "episodes": m.get("episodes"),
+        "release_date": _date_br(m.get("startDate")),
         "image": (m.get("coverImage") or {}).get("extraLarge"),
         "trailer": f"https://www.youtube.com/watch?v={t['id']}" if t.get("site") == "youtube" else None,
     }
