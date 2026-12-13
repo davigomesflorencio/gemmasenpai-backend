@@ -53,6 +53,8 @@ O Gemma só escolhe a busca (intenção). A UI é montada pelo builder do `a2ui-
 | `GET /chat?prompt=...` | Stream SSE. Cada `data:` é uma mensagem A2UI v0.9 (`createSurface`, depois `updateComponents`). Erros de rede chegam como `event: error`. |
 | `GET /animes/{id}/streaming?region=BR` | Detalhes do anime (AniList) mais os streamings da região (TMDB). |
 
+Cada card do `/chat` mostra título, nota, **data de lançamento** (`dd/mm/aaaa`; datas parciais saem como `mm/aaaa` ou `aaaa`; sem data: "sem data") e o **resumo** (primeiros 200 caracteres, cortado em palavra inteira). O `/animes/{id}/streaming` traz a sinopse completa em `synopsis` e a data em `release_date`. A sinopse vem da AniList em inglês.
+
 ## Como rodar
 
 Requer [uv](https://docs.astral.sh/uv/).

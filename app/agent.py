@@ -16,12 +16,21 @@ SURFACE = "main"
 CATALOG = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
 
 
+def _resumo(text: str | None, limit: int = 200) -> str:
+    # shortcut: cuts at `limit` chars on a word boundary; the full synopsis is in /animes/{id}/streaming
+    if not text:
+        return "Sem sinopse."
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
 def _card(a: dict) -> Card:
     return Card(child=Row(children=[
         Image(url=a["image"] or "", description=a["title"], variant="smallFeature"),
         Column(children=[
             Text(text=a["title"], variant="h4"),
             Text(text=f"★ {a['score']}" if a.get("score") else "sem nota", variant="caption"),
+            Text(text=f"Lançamento: {a.get('release_date') or 'sem data'}", variant="caption"),
+            Text(text=_resumo(a.get("synopsis")), variant="caption"),
             Button(child=Text(text="Onde assistir"), action=Action(
                 event=ActionEvent(name="detalhes_streaming", context={"anime_id": a["id"]}))),
         ]),
