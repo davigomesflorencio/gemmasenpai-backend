@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace as NS
 
 import httpx
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app import agent, anime_service, llm
 from app.main import app
+from tests.data import page
 
 
 @pytest.fixture(autouse=True)
@@ -51,19 +53,19 @@ def test_load_creates_engine_once(monkeypatch):
 
 @respx.mock
 def test_chat_reports_http_error_by_name():
-    respx.get("https://api.jikan.moe/v4/anime").mock(side_effect=httpx.ConnectTimeout(""))
+    respx.post(anime_service.ANILIST).mock(side_effect=httpx.ConnectTimeout(""))
     with TestClient(app) as c:
         body = c.get("/chat", params={"prompt": "x"}).text
-    assert body.startswith("event: error") and "ConnectTimeout" in body
+    assert body.startswith(": conectado") and "event: error" in body and "ConnectTimeout" in body
 
 
 @respx.mock
 def test_chat_passes_limit_from_model_as_int(monkeypatch):
     monkeypatch.setattr(llm, "_load", lambda: fake_engine([NS(name="buscar_animes", arguments={"q": "x", "limit": "5"})]))
-    route = respx.get("https://api.jikan.moe/v4/anime").mock(return_value=httpx.Response(200, json={"data": []}))
+    route = respx.post(anime_service.ANILIST).mock(return_value=httpx.Response(200, json=page()))
     with TestClient(app) as c:
         c.get("/chat", params={"prompt": "x"})
-    assert route.calls[0].request.url.params["limit"] == "5"
+    assert json.loads(route.calls[0].request.content)["variables"] == {"q": "x", "limit": 5}
 
 
 def test_card_without_score_or_image():
